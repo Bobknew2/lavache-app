@@ -40,6 +40,10 @@
         <label for="username">Username</label>
         <input id="username" type="text" autocomplete="username" placeholder="3-20 letters, numbers or _" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}">
       </div>
+      <div class="field hidden" id="codeField">
+        <label for="groupCode">Group code</label>
+        <input id="groupCode" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="The code the group gave you" minlength="4">
+      </div>
       <div class="field">
         <label for="email">Email</label>
         <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
@@ -53,6 +57,25 @@
     </form>
   </div>
   <div class="mode" id="modeNote"></div>
+</section>
+
+<!-- ============ Group code gate (account without a membership) ============ -->
+<section id="gate" class="hidden">
+  <img class="avatar" src="./avatar.jpg" alt="">
+  <h1>Members only</h1>
+  <p class="sub">Enter the group code to open the gallery</p>
+
+  <div class="card">
+    <form id="gateForm">
+      <div class="field">
+        <label for="gateCode">Group code</label>
+        <input id="gateCode" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Group code" required>
+      </div>
+      <button class="btn" id="gateSubmit" type="submit">Unlock</button>
+      <p class="msg" id="gateMsg"></p>
+    </form>
+    <button class="btn ghost" id="gateSignOut" type="button">Sign out</button>
+  </div>
 </section>
 
 <!-- ============ Gallery ============ -->

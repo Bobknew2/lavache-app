@@ -74,14 +74,34 @@
         return data.user;
       },
 
-      async signUp(email, password, username) {
+      async signUp(email, password, username, groupCode) {
         const { data, error } = await client.auth.signUp({
           email,
           password,
-          options: { data: { username } },
+          options: { data: { username, group_code: groupCode || "" } },
         });
         if (error) throw error;
         return { user: data.user, needConfirm: !data.session };
+      },
+
+      /* ---- members only ---- */
+      async isMember() {
+        const { data, error } = await client.rpc("is_member");
+        if (error) throw error;
+        return data === true;
+      },
+
+      async checkCode(code) {
+        const { data, error } = await client.rpc("check_group_code", { p_code: String(code || "") });
+        if (error) throw error;
+        return data === true;
+      },
+
+      /* 'ok' | 'wrong_code' | 'no_code_set' | 'not_signed_in' */
+      async joinGroup(code) {
+        const { data, error } = await client.rpc("join_group", { p_code: String(code || "") });
+        if (error) throw error;
+        return String(data || "");
       },
 
       async getProfile() {
@@ -156,15 +176,9 @@
         };
       },
 
-      /* soft delete — any signed-in member */
+      /* soft delete — any member; runs in the database so the code can't be bypassed */
       async softDelete(photo) {
-        const { data: u } = await client.auth.getUser();
-        const user = u && u.user;
-        if (!user) throw new Error("You need to sign in first");
-        const { error } = await client
-          .from("photos")
-          .update({ deleted_at: new Date().toISOString(), deleted_by: user.id, deleted_by_email: user.email })
-          .eq("id", photo.id);
+        const { error } = await client.rpc("soft_delete_photo", { p_id: photo.id });
         if (error) throw error;
       },
 
@@ -223,13 +237,21 @@
         localStorage.setItem(US, JSON.stringify(u));
         return { user: u, needConfirm: false };
       },
+
+      async isMember() { return localStorage.getItem("lavache.local.member") === "1"; },
+      async checkCode(code) { return String(code || "").trim().length >= 4; },
+      async joinGroup(code) {
+        if (String(code || "").trim().length < 4) return "wrong_code";
+        localStorage.setItem("lavache.local.member", "1");
+        return "ok";
+      },
       async getProfile() {
         const raw = localStorage.getItem(US);
         if (!raw) return null;
         const u = JSON.parse(raw);
         return { username: u.username || (u.email || "member").split("@")[0] };
       },
-      async signOut() { localStorage.removeItem(US); },
+      async signOut() { localStorage.removeItem(US); localStorage.removeItem("lavache.local.member"); },
 
       async list() {
         return read().filter((p) => !p.deletedAt).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));

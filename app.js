@@ -6,6 +6,7 @@
   const S = window.Store;
 
   const state = { user: null, profile: null, photos: [], trash: [], loading: false, authMode: "in" };
+  const PENDING_KEY = "lavache.pendingCode";
 
   /* ---------------- helpers ---------------- */
   let toastTimer;
@@ -27,10 +28,11 @@
     if (/Password should be at least/i.test(m)) return "Password too short — at least 6 characters";
     if (/Email address .* is invalid/i.test(m)) return "That email address is not accepted — use a real email address";
     if (/Failed to fetch|NetworkError/i.test(m)) return "Network problem — try again";
-    if (/row-level security|new row violates/i.test(m)) return "Supabase permissions are not set up (run schema.sql)";
-    if (/Bucket not found/i.test(m)) return "Storage bucket missing in Supabase (run schema.sql)";
+    if (/not a member/i.test(m)) return "This account is not in the group — enter the group code";
+    if (/Could not find the function|function .* does not exist/i.test(m)) return "The group code is not set up in Supabase yet — the members-only SQL has to be run first";
     if (/Could not find the table|does not exist/i.test(m)) return "Tables not created in Supabase — run schema.sql";
-    if (/function .* does not exist|Could not find the function/i.test(m)) return "Functions not created in Supabase (run schema.sql)";
+    if (/Bucket not found/i.test(m)) return "Storage bucket missing in Supabase (run schema.sql)";
+    if (/row-level security|new row violates/i.test(m)) return "Not allowed — this account is not in the group yet";
     return m || "Something went wrong — try again";
   }
 
@@ -43,6 +45,8 @@
     $("#password").autocomplete = mode === "in" ? "current-password" : "new-password";
     $("#usernameField").classList.toggle("hidden", mode === "in");
     $("#username").required = mode === "up";
+    $("#codeField").classList.toggle("hidden", mode === "in");
+    $("#groupCode").required = mode === "up";
     const msg = $("#authMsg");
     msg.textContent = ""; msg.className = "msg";
   }
@@ -67,7 +71,22 @@
           btn.disabled = false;
           return;
         }
-        const r = await S.signUp(email, password, username);
+        const code = $("#groupCode").value.trim();
+        if (!code) {
+          msg.className = "msg err";
+          msg.textContent = "Enter the group code to create an account";
+          btn.disabled = false;
+          return;
+        }
+        msg.className = "msg"; msg.textContent = "Checking the code...";
+        if (!(await S.checkCode(code))) {
+          msg.className = "msg err";
+          msg.textContent = "That group code is wrong — ask whoever sent you the link for the right one.";
+          btn.disabled = false;
+          return;
+        }
+        const r = await S.signUp(email, password, username, code);
+        try { localStorage.setItem(PENDING_KEY, code); } catch (_) {}
         if (r && r.needConfirm) {
           msg.className = "msg ok";
           msg.textContent = "Account created ✅ Confirm your email, then sign in.";
@@ -85,15 +104,46 @@
   });
 
   /* ---------------- routing ---------------- */
+  function showAuth() {
+    $("#auth").classList.remove("hidden");
+    $("#gate").classList.add("hidden");
+    $("#app").classList.add("hidden");
+  }
+
+  function showGate(note) {
+    $("#auth").classList.add("hidden");
+    $("#app").classList.add("hidden");
+    $("#gate").classList.remove("hidden");
+    const msg = $("#gateMsg");
+    msg.className = note ? "msg err" : "msg";
+    msg.textContent = note || "";
+    if (!$("#gateCode").value) {
+      try { $("#gateCode").value = localStorage.getItem(PENDING_KEY) || ""; } catch (_) {}
+    }
+  }
+
   async function enter() {
     const user = await S.init();
     state.user = user;
     if (!user) {
-      $("#auth").classList.remove("hidden");
-      $("#app").classList.add("hidden");
+      showAuth();
       return;
     }
+
+    /* members only: an account without the group code sees nothing */
+    let member = false, gateNote = "";
+    try {
+      member = await S.isMember();
+    } catch (e) {
+      gateNote = errText(e);
+    }
+    if (!member) {
+      showGate(gateNote);
+      return;
+    }
+
     $("#auth").classList.add("hidden");
+    $("#gate").classList.add("hidden");
     $("#app").classList.remove("hidden");
     try {
       state.profile = await S.getProfile();
@@ -109,13 +159,56 @@
     } catch (_) {}
   }
 
+  /* ---------------- group code gate ---------------- */
+  $("#gateForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const code = $("#gateCode").value.trim();
+    const msg = $("#gateMsg"), btn = $("#gateSubmit");
+    if (!code) {
+      msg.className = "msg err";
+      msg.textContent = "Enter the group code";
+      return;
+    }
+    btn.disabled = true;
+    msg.className = "msg"; msg.textContent = "Checking...";
+    try {
+      const r = await S.joinGroup(code);
+      if (r === "ok") {
+        try { localStorage.removeItem(PENDING_KEY); } catch (_) {}
+        msg.className = "msg ok"; msg.textContent = "Welcome ✓";
+        await enter();
+      } else if (r === "wrong_code") {
+        msg.className = "msg err";
+        msg.textContent = "Wrong group code — ask whoever sent you the link for the right one.";
+      } else if (r === "no_code_set") {
+        msg.className = "msg err";
+        msg.textContent = "The group code has not been set up yet — the owner has to run the SQL in Supabase.";
+      } else if (r === "not_signed_in") {
+        msg.className = "msg err";
+        msg.textContent = "Your session expired — sign in again.";
+        showAuth();
+      } else {
+        msg.className = "msg err";
+        msg.textContent = "Something went wrong — try again.";
+      }
+    } catch (err) {
+      msg.className = "msg err";
+      msg.textContent = errText(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("#gateSignOut").onclick = () => $("#logoutBtn").click();
+
   $("#logoutBtn").onclick = async () => {
     await S.signOut();
     state.photos = []; state.trash = []; state.user = null; state.profile = null;
     $("#grid").innerHTML = "";
     closeTrash();
-    $("#auth").classList.remove("hidden");
-    $("#app").classList.add("hidden");
+    $("#gateCode").value = "";
+    $("#gateMsg").textContent = "";
+    showAuth();
     $("#password").value = "";
   };
 
