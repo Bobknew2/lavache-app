@@ -1,10 +1,10 @@
 /* Service Worker — caches the shell only, never the photos */
-const VERSION = "lavache-v5";
+const VERSION = "lavache-v6";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./config.js",
   "./data.js", "./app.js", "./audio.js", "./manifest.webmanifest",
   "./theme.mp3",
-  "./icon-192.png", "./icon-512.png", "./avatar.jpg"
+  "./icon-192-v2.png", "./icon-512-v2.png", "./avatar.jpg"
 ];
 
 self.addEventListener("install", (e) => {
