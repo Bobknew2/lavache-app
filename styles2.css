@@ -1,0 +1,189 @@
+:root{
+  --red:#ff2d55; --red-dark:#e01f45; --ink:#1c1c1e; --muted:#8a8a8e;
+  --bg:#ffffff; --card:#f7f7f8; --line:#ececef; --shadow:0 6px 20px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Cairo",Tahoma,sans-serif;
+  overscroll-behavior-y:none;
+}
+button{font-family:inherit}
+.hidden{display:none !important}
+
+/* ---------- الدخول ---------- */
+#auth,#gate{min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 20px; gap:0; position:relative; overflow:hidden}
+#auth .avatar, #gate .avatar{width:104px; height:104px; border-radius:50%; object-fit:cover; border:4px solid var(--red); box-shadow:0 8px 24px rgba(255,45,85,.28)}
+#auth h1, #gate h1{font-size:22px; margin:16px 0 4px; text-align:center}
+#auth p.sub, #gate p.sub{color:var(--muted); font-size:14px; margin:0 0 22px; text-align:center}
+.card{width:100%; max-width:380px; background:#fff; border:1px solid var(--line); border-radius:20px; padding:18px; box-shadow:var(--shadow)}
+.field{margin-bottom:12px}
+.field label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px}
+.field input{
+  width:100%; padding:13px 14px; border:1px solid var(--line); border-radius:12px;
+  font-size:16px; background:var(--card); outline:none; color:var(--ink);
+}
+.field input:focus{border-color:var(--red); background:#fff}
+.btn{
+  width:100%; padding:14px; border-radius:14px; border:0; font-size:16px; font-weight:700;
+  background:var(--red); color:#fff; cursor:pointer; box-shadow:0 8px 18px rgba(255,45,85,.28);
+}
+.btn:disabled{opacity:.55; box-shadow:none}
+.btn.ghost{background:transparent; color:var(--red); box-shadow:none; font-weight:600; font-size:14px; padding:10px}
+.switch{display:flex; gap:6px; background:var(--card); padding:5px; border-radius:14px; margin-bottom:16px}
+.switch button{flex:1; padding:9px; border:0; border-radius:10px; background:transparent; font-size:14px; font-weight:600; color:var(--muted); cursor:pointer}
+.switch button.on{background:#fff; color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.msg{font-size:13px; margin:10px 2px 0; min-height:18px; line-height:1.5}
+.msg.err{color:#d61f3f}
+.msg.ok{color:#0a8f4a}
+.mode{position:absolute; bottom:14px; font-size:11px; color:var(--muted); text-align:center; line-height:1.6}
+
+/* ---------- الجاليري ---------- */
+#app{min-height:100dvh; display:flex; flex-direction:column}
+header{
+  position:sticky; top:0; z-index:20; background:rgba(255,255,255,.86);
+  backdrop-filter:saturate(180%) blur(14px); border-bottom:1px solid var(--line);
+  padding:12px 16px; display:flex; align-items:center; gap:10px;
+  padding-top:calc(12px + env(safe-area-inset-top));
+}
+header .mark{width:34px; height:34px; border-radius:50%; object-fit:cover; border:2px solid var(--red)}
+header .t{flex:1; min-width:0}
+header h2{margin:0; font-size:16px; line-height:1.2}
+header .who{font-size:11px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:190px}
+.badge{font-size:10px; font-weight:800; background:var(--red); color:#fff; border-radius:6px; padding:2px 6px; vertical-align:middle; margin-inline-start:4px}
+.iconbtn{width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:#fff; font-size:16px; cursor:pointer; display:grid; place-items:center}
+#grid{
+  padding:8px 8px 120px; margin:0 auto; width:100%; max-width:1100px;
+}
+.month-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:6px}
+.month-head{
+  position:sticky; top:calc(58px + env(safe-area-inset-top)); z-index:10;
+  margin:0; padding:8px 2px 6px; font-size:12px; font-weight:800; letter-spacing:.02em;
+  color:var(--muted); background:rgba(255,255,255,.92);
+  backdrop-filter:saturate(180%) blur(10px);
+  scroll-margin-top:calc(58px + env(safe-area-inset-top));
+}
+
+/* side scrubber: floats over the photos, takes no width from the grid */
+#scrub{
+  position:fixed; right:0; top:calc(58px + env(safe-area-inset-top) + 6px);
+  bottom:calc(96px + env(safe-area-inset-bottom)); width:22px; z-index:15;
+  touch-action:none; cursor:grab; background:transparent;
+}
+#scrub::before{
+  content:""; position:absolute; left:50%; transform:translateX(-50%); top:0; bottom:0;
+  width:2px; border-radius:1px; background:rgba(0,0,0,.10);
+}
+#scrubHandle{
+  position:absolute; left:50%; top:0; width:12px; height:52px;
+  transform:translate(-50%,0); border-radius:6px;
+  background:rgba(28,28,30,.22); border:1px solid rgba(255,255,255,.5);
+  box-shadow:0 1px 6px rgba(0,0,0,.12); pointer-events:none;
+}
+#scrub.on{cursor:grabbing}
+#scrub.on #scrubHandle{background:rgba(255,45,85,.85); border-color:rgba(255,255,255,.85)}
+#scrubDate{
+  position:fixed; right:30px; z-index:70; transform:translateY(-50%);
+  background:rgba(28,28,30,.92); color:#fff; font-size:12px; font-weight:700;
+  padding:6px 10px; border-radius:10px; white-space:nowrap; pointer-events:none;
+  opacity:0; transition:opacity .15s;
+}
+#scrubDate.on{opacity:1}
+#viewer .top .sp{direction:ltr; unicode-bidi:isolate}
+.tile{position:relative; aspect-ratio:1/1; border-radius:12px; overflow:hidden; background:var(--card); cursor:pointer; border:1px solid var(--line)}
+.tile img{width:100%; height:100%; object-fit:cover; display:block; background:#eee}
+.tile .own{position:absolute; bottom:4px; inset-inline-end:4px; width:16px; height:16px; border-radius:50%; background:var(--red); color:#fff; font-size:9px; display:grid; place-items:center; font-weight:800}
+.empty{padding:70px 30px; text-align:center; color:var(--muted); font-size:14px; line-height:1.9}
+.empty .big{font-size:44px; display:block; margin-bottom:10px}
+
+#fab{
+  position:fixed; bottom:calc(24px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+  width:64px; height:64px; border-radius:50%; border:0; background:var(--red); color:#fff;
+  font-size:32px; line-height:1; display:grid; place-items:center; cursor:pointer; z-index:30;
+  box-shadow:0 10px 24px rgba(255,45,85,.42);
+}
+#fab:active{transform:translateX(-50%) scale(.94)}
+#fab.busy{background:#b9b9be; box-shadow:none; pointer-events:none}
+
+#toast{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:calc(104px + env(safe-area-inset-bottom));
+  background:rgba(28,28,30,.94); color:#fff; padding:10px 16px; border-radius:14px; font-size:13px;
+  max-width:88vw; text-align:center; z-index:60; opacity:0; transition:opacity .2s; pointer-events:none; line-height:1.6;
+}
+#toast.show{opacity:1}
+
+/* ---------- العارض ---------- */
+#viewer{position:fixed; inset:0; background:#000; z-index:100; display:flex; flex-direction:column; touch-action:none}
+#viewer .top{
+  position:absolute; top:0; left:0; right:0; z-index:3; display:flex; align-items:center; gap:12px;
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  background:linear-gradient(180deg,rgba(0,0,0,.62),transparent); color:#fff;
+}
+#viewer .top .sp{flex:1; text-align:center; font-size:13px; opacity:.85}
+#viewer .vbtn{width:38px; height:38px; border-radius:50%; border:0; background:rgba(255,255,255,.16); color:#fff; font-size:17px; cursor:pointer; display:grid; place-items:center; backdrop-filter:blur(8px)}
+#stage{flex:1; display:grid; place-items:center; overflow:hidden; position:relative}
+#stage img{max-width:100%; max-height:100%; display:block; will-change:transform; transform-origin:center center; user-select:none; -webkit-user-drag:none; transition:transform .18s ease-out}
+#stage img.zoomed{cursor:grab}
+#viewer .bottom{
+  position:absolute; bottom:0; left:0; right:0; z-index:3; display:flex; justify-content:center; gap:14px;
+  padding:14px 16px calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(0deg,rgba(0,0,0,.62),transparent);
+}
+#viewer .bottom .vbtn{width:48px; height:48px; font-size:19px}
+#viewer .bottom .vbtn.danger{background:rgba(255,45,85,.9)}
+.hint{position:absolute; bottom:calc(84px + env(safe-area-inset-bottom)); width:100%; text-align:center; color:#fff; font-size:11px; opacity:.5; z-index:2; pointer-events:none}
+
+/* ---------- المحذوف مؤخرًا ---------- */
+#trashView{position:fixed; inset:0; background:#fff; z-index:80; display:flex; flex-direction:column; overflow-y:auto}
+#trashGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; padding:10px 10px 40px; max-width:1100px; margin:0 auto; width:100%}
+.tcard{position:relative; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--card)}
+.tcard .ph{aspect-ratio:1/1; background:#eee}
+.tcard .ph img{width:100%; height:100%; object-fit:cover; display:block}
+.tcard .meta{padding:6px 8px; font-size:10px; color:var(--muted); text-align:center; line-height:1.5}
+.tcard .acts{display:flex; border-top:1px solid var(--line)}
+.tcard .acts button{flex:1; border:0; background:#fff; padding:9px 4px; font-size:12px; font-weight:700; cursor:pointer}
+.tcard .acts button.restore{color:#0a8f4a}
+.tcard .acts button.kill{color:#d61f3f; border-inline-start:1px solid var(--line)}
+.tcard .left{position:absolute; top:6px; inset-inline-start:6px; background:rgba(0,0,0,.62); color:#fff; font-size:10px; padding:2px 6px; border-radius:8px}
+
+/* ---------- زر الصوت ---------- */
+.soundbtn{
+  position:fixed; bottom:calc(24px + env(safe-area-inset-bottom)); inset-inline-start:16px;
+  width:46px; height:46px; border-radius:50%; z-index:40; cursor:pointer;
+  display:grid; place-items:center; color:var(--ink);
+  background:rgba(255,255,255,.92); border:1px solid var(--line);
+  box-shadow:0 6px 18px rgba(0,0,0,.12); backdrop-filter:blur(8px);
+  transition:transform .15s ease, background .15s ease;
+}
+.soundbtn:active{transform:scale(.94)}
+.soundbtn.off{color:var(--muted); background:rgba(247,247,248,.92)}
+.soundbtn svg{pointer-events:none}
+
+/* ---------- شاشة البداية ---------- */
+#splash{
+  position:fixed; inset:0; z-index:90; background:#fff;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:30px; text-align:center;
+}
+#splash.hidden{display:none}
+.splash-logo{
+  width:150px; height:150px; border-radius:50%; object-fit:cover;
+  border:5px solid var(--red); box-shadow:0 12px 34px rgba(255,45,85,.3);
+  animation:pop .5s ease-out;
+}
+@keyframes pop{from{transform:scale(.86);opacity:0}to{transform:scale(1);opacity:1}}
+#splash h1{font-size:28px; margin:20px 0 2px}
+.splash-sub{color:var(--muted); font-size:15px; margin:0 0 30px}
+.splash-btn{
+  padding:16px 46px; border:0; border-radius:34px; cursor:pointer;
+  background:var(--red); color:#fff; font-size:18px; font-weight:800;
+  box-shadow:0 10px 26px rgba(255,45,85,.35);
+  transition:transform .12s ease;
+}
+.splash-btn:active{transform:scale(.96)}
+.splash-hint{color:var(--muted); font-size:12px; margin-top:18px}
+
+/* trash header: let the subtitle wrap instead of truncating */
+#trashView header .who{max-width:none; white-space:normal; line-height:1.35}
+#trashView header .t{min-width:0}
