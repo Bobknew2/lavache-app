@@ -1,5 +1,5 @@
 /* Service Worker — caches the shell only, never the photos */
-const VERSION = "lavache-v8";
+const VERSION = "lavache-v9";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./config.js",
   "./data.js", "./app.js", "./audio.js", "./manifest.webmanifest",

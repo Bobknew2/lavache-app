@@ -353,26 +353,54 @@
     scrubHideTimer = setTimeout(() => scrubDate.classList.remove("on"), 700);
   }
 
-  /* only the strip itself starts a drag, so taps on photos are untouched.
-     Everything below is skipped if index.html was not updated with the strip. */
+  /* press on the strip: a drag scrubs, a quick tap opens the photo underneath */
+  let press = null;
+
+  function photoUnder(x, y) {
+    if (typeof document.elementFromPoint !== "function") return null;
+    const prev = scrub.style.pointerEvents;
+    scrub.style.pointerEvents = "none";
+    let el = null;
+    try { el = document.elementFromPoint(x, y); } catch (_) {}
+    scrub.style.pointerEvents = prev;
+    const tile = el && el.closest ? el.closest(".tile") : null;
+    return tile ? Number(tile.dataset.i) : null;
+  }
+
   if (scrub) scrub.addEventListener("pointerdown", (e) => {
     if (!state.photos.length) return;
-    scrubbing = true;
-    scrub.classList.add("on");
+    press = { x: e.clientX, y: e.clientY, moved: false };
     if (typeof scrub.setPointerCapture === "function") {
       try { scrub.setPointerCapture(e.pointerId); } catch (_) {}
     }
     if (e.preventDefault) e.preventDefault();
-    scrubTo(e.clientY);
   });
+
   if (scrub) {
     window.addEventListener("pointermove", (e) => {
-      if (!scrubbing) return;
+      if (!press) return;
+      if (!press.moved) {
+        /* a few pixels of travel means a drag, not a tap */
+        if (Math.abs(e.clientY - press.y) < 6 && Math.abs(e.clientX - press.x) < 6) return;
+        press.moved = true;
+        scrubbing = true;
+        scrub.classList.add("on");
+      }
       if (e.preventDefault) e.preventDefault();
       scrubTo(e.clientY);
     }, { passive: false });
-    window.addEventListener("pointerup", endScrub);
-    window.addEventListener("pointercancel", endScrub);
+
+    window.addEventListener("pointerup", (e) => {
+      if (!press) return;
+      const wasDrag = press.moved;
+      const at = { x: e.clientX, y: e.clientY };
+      press = null;
+      if (wasDrag) { endScrub(); return; }
+      const i = photoUnder(at.x, at.y);
+      if (i !== null && !isNaN(i)) openViewer(i);
+    });
+
+    window.addEventListener("pointercancel", () => { press = null; endScrub(); });
     window.addEventListener("scroll", syncHandle, { passive: true });
     window.addEventListener("resize", syncHandle);
   }
