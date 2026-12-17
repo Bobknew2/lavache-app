@@ -146,7 +146,7 @@
 
         onStage && onStage("compressing");
         const { blob, width, height, srcW, srcH } = await compressImage(
-          file, C.MAX_DIM || 1800, C.JPEG_QUALITY || 0.85
+          file, C.MAX_DIM || 1400, C.JPEG_QUALITY || 0.82
         );
 
         const path = `${user.id}/${crypto.randomUUID()}.jpg`;
@@ -270,7 +270,7 @@
         const user = JSON.parse(raw);
         onStage && onStage("compressing");
         const { blob, width, height, srcW, srcH } = await compressImage(
-          file, C.MAX_DIM || 1800, C.JPEG_QUALITY || 0.85
+          file, C.MAX_DIM || 1400, C.JPEG_QUALITY || 0.82
         );
         onStage && onStage("uploading");
         const dataUrl = await new Promise((res) => {

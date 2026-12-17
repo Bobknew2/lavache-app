@@ -54,9 +54,42 @@ header .who{font-size:11px; color:var(--muted); overflow:hidden; text-overflow:e
 .badge{font-size:10px; font-weight:800; background:var(--red); color:#fff; border-radius:6px; padding:2px 6px; vertical-align:middle; margin-inline-start:4px}
 .iconbtn{width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:#fff; font-size:16px; cursor:pointer; display:grid; place-items:center}
 #grid{
-  display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:6px;
-  padding:8px 8px 120px; margin:0 auto; width:100%; max-width:1100px;
+  padding:0 36px 120px 8px; margin:0 auto; width:100%; max-width:1100px;
 }
+.month-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:6px}
+.month-head{
+  position:sticky; top:calc(58px + env(safe-area-inset-top)); z-index:10;
+  margin:0; padding:8px 2px 6px; font-size:12px; font-weight:800; letter-spacing:.02em;
+  color:var(--muted); background:rgba(255,255,255,.92);
+  backdrop-filter:saturate(180%) blur(10px);
+  scroll-margin-top:calc(58px + env(safe-area-inset-top));
+}
+
+/* side scrubber: a thin drag handle in the right gutter, like a phone gallery */
+#scrub{
+  position:fixed; right:4px; top:calc(58px + env(safe-area-inset-top) + 6px);
+  bottom:calc(96px + env(safe-area-inset-bottom)); width:26px; z-index:15;
+  touch-action:none; cursor:grab;
+}
+#scrub::before{
+  content:""; position:absolute; left:50%; transform:translateX(-50%); top:0; bottom:0;
+  width:3px; border-radius:2px; background:rgba(0,0,0,.06);
+}
+#scrubHandle{
+  position:absolute; left:50%; top:0; width:14px; height:56px;
+  transform:translate(-50%,0); border-radius:8px;
+  background:rgba(28,28,30,.26); border:1px solid rgba(255,255,255,.65);
+  box-shadow:0 2px 8px rgba(0,0,0,.14); pointer-events:none;
+}
+#scrub.on{cursor:grabbing}
+#scrub.on #scrubHandle{background:var(--red); border-color:rgba(255,255,255,.9)}
+#scrubDate{
+  position:fixed; right:40px; z-index:70; transform:translateY(-50%);
+  background:rgba(28,28,30,.92); color:#fff; font-size:12px; font-weight:700;
+  padding:6px 10px; border-radius:10px; white-space:nowrap; pointer-events:none;
+  opacity:0; transition:opacity .15s;
+}
+#scrubDate.on{opacity:1}
 #viewer .top .sp{direction:ltr; unicode-bidi:isolate}
 .tile{position:relative; aspect-ratio:1/1; border-radius:12px; overflow:hidden; background:var(--card); cursor:pointer; border:1px solid var(--line)}
 .tile img{width:100%; height:100%; object-fit:cover; display:block; background:#eee}

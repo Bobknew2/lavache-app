@@ -10,8 +10,8 @@ window.APP_CONFIG = {
   BUCKET: "photos",
 
   // Client-side compression before upload
-  MAX_DIM: 1800,           // longest edge in pixels
-  JPEG_QUALITY: 0.85,
+  MAX_DIM: 1400,           // longest edge in pixels
+  JPEG_QUALITY: 0.82,
 
   // Signed URL lifetime in seconds (6 hours)
   SIGNED_URL_TTL: 21600,

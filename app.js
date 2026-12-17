@@ -229,28 +229,153 @@
     }
   }
 
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function monthKey(p) {
+    const d = new Date(p.createdAt || p.created_at || Date.now());
+    if (isNaN(d.getTime())) return "0000-01";
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  }
+  function monthLabel(key) {
+    const parts = key.split("-");
+    return MONTHS[Number(parts[1]) - 1] + " " + parts[0];
+  }
+
   function renderGrid() {
     const grid = $("#grid");
     grid.innerHTML = "";
     const empty = $("#empty");
-    if (!state.photos.length) { empty.classList.remove("hidden"); return; }
+    if (!state.photos.length) {
+      empty.classList.remove("hidden");
+      if (scrub) { scrub.classList.add("hidden"); scrubDate.classList.remove("on"); }
+      return;
+    }
     empty.classList.add("hidden");
-    const frag = document.createDocumentFragment();
+
+    /* group by month, keeping the newest-first order the query returned */
+    const groups = new Map();
     state.photos.forEach((p, i) => {
-      const d = document.createElement("div");
-      d.className = "tile"; d.dataset.i = i;
-      const img = document.createElement("img");
-      img.loading = "lazy"; img.decoding = "async"; img.src = p.url; img.alt = "";
-      d.appendChild(img);
-      frag.appendChild(d);
+      const k = monthKey(p);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(i);
+    });
+
+    const frag = document.createDocumentFragment();
+    groups.forEach((idxs, key) => {
+      const sec = document.createElement("section");
+      sec.className = "month";
+      const head = document.createElement("h3");
+      head.className = "month-head";
+      head.id = "m-" + key;
+      head.textContent = monthLabel(key);
+      sec.appendChild(head);
+
+      const box = document.createElement("div");
+      box.className = "month-grid";
+      idxs.forEach((i) => {
+        const p = state.photos[i];
+        const d = document.createElement("div");
+        d.className = "tile"; d.dataset.i = i;
+        const img = document.createElement("img");
+        img.loading = "lazy"; img.decoding = "async"; img.src = p.url; img.alt = "";
+        d.appendChild(img);
+        box.appendChild(d);
+      });
+      sec.appendChild(box);
+      frag.appendChild(sec);
     });
     grid.appendChild(frag);
+
+    /* the scrubber is only worth showing once the grid actually scrolls */
+    if (scrub) {
+      const showScrub = state.photos.length >= 12;
+      scrub.classList.toggle("hidden", !showScrub);
+      if (!showScrub) scrubDate.classList.remove("on");
+      syncHandle();
+    }
   }
+
+
 
   $("#grid").addEventListener("click", (e) => {
     const tile = e.target.closest(".tile");
     if (tile) openViewer(Number(tile.dataset.i));
   });
+
+  /* ---------------- side scrubber ---------------- */
+  const scrub = $("#scrub"), scrubHandle = $("#scrubHandle"), scrubDate = $("#scrubDate");
+  let scrubbing = false, scrubHideTimer = null;
+
+  function docMax() {
+    const el = document.documentElement;
+    return Math.max(1, (el.scrollHeight || 0) - (window.innerHeight || 0));
+  }
+  function scrollFraction() {
+    const y = window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0;
+    return Math.min(1, Math.max(0, y / docMax()));
+  }
+  function syncHandle() {
+    if (!scrub || scrub.classList.contains("hidden")) return;
+    const track = scrub.clientHeight || 0;
+    const h = scrubHandle.offsetHeight || 56;
+    const y = scrollFraction() * Math.max(0, track - h);
+    scrubHandle.style.transform = "translate(-50%, " + Math.round(y) + "px)";
+  }
+  function fmtDay(p) {
+    const d = new Date(p.createdAt || p.created_at || Date.now());
+    if (isNaN(d.getTime())) return "";
+    return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+  }
+  function photoAt(f) {
+    const n = state.photos.length;
+    if (!n) return null;
+    return state.photos[Math.min(n - 1, Math.max(0, Math.round(f * (n - 1))))];
+  }
+  function paintLabel(clientY, f) {
+    const p = photoAt(f);
+    if (!p) return;
+    scrubDate.textContent = fmtDay(p);
+    scrubDate.style.top = Math.round(Math.max(76, Math.min((window.innerHeight || 800) - 40, clientY))) + "px";
+    scrubDate.classList.add("on");
+  }
+  function scrubTo(clientY) {
+    const r = scrub.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (clientY - r.top) / Math.max(1, r.height)));
+    window.scrollTo(0, Math.round(f * docMax()));
+    syncHandle();
+    paintLabel(clientY, f);
+  }
+  function endScrub() {
+    if (!scrubbing) return;
+    scrubbing = false;
+    scrub.classList.remove("on");
+    clearTimeout(scrubHideTimer);
+    scrubHideTimer = setTimeout(() => scrubDate.classList.remove("on"), 700);
+  }
+
+  /* only the strip itself starts a drag, so taps on photos are untouched.
+     Everything below is skipped if index.html was not updated with the strip. */
+  if (scrub) scrub.addEventListener("pointerdown", (e) => {
+    if (!state.photos.length) return;
+    scrubbing = true;
+    scrub.classList.add("on");
+    if (typeof scrub.setPointerCapture === "function") {
+      try { scrub.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    if (e.preventDefault) e.preventDefault();
+    scrubTo(e.clientY);
+  });
+  if (scrub) {
+    window.addEventListener("pointermove", (e) => {
+      if (!scrubbing) return;
+      if (e.preventDefault) e.preventDefault();
+      scrubTo(e.clientY);
+    }, { passive: false });
+    window.addEventListener("pointerup", endScrub);
+    window.addEventListener("pointercancel", endScrub);
+    window.addEventListener("scroll", syncHandle, { passive: true });
+    window.addEventListener("resize", syncHandle);
+  }
 
   /* ---------------- upload ---------------- */
   $("#fab").onclick = () => $("#fileInput").click();
